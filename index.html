@@ -162,6 +162,35 @@
       font-weight: 800; color: var(--gris); font-size: 20px; pointer-events: none;
     }
 
+    /* Selector de unidad Kg / M³ */
+    .segmento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .seg {
+      min-height: 58px;
+      border: 2px solid var(--borde);
+      border-radius: 14px;
+      background: #fafafa;
+      color: var(--texto);
+      font-family: Oswald, Inter, sans-serif; font-size: 24px; font-weight: 600;
+      cursor: pointer;
+    }
+    .seg.activo { background: var(--negro); border-color: var(--negro); color: var(--amarillo); }
+
+    /* Resultado del peso neto */
+    .neto {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 18px;
+      padding: 14px 16px;
+      border: 2px dashed var(--borde);
+      border-radius: 14px;
+      background: #f6f6f3;
+      color: var(--gris);
+    }
+    .neto-titulo { font-weight: 800; font-size: 17px; color: var(--texto); }
+    .neto-detalle { font-size: 14px; margin-top: 2px; }
+    .neto-valor { font-family: Oswald, Inter, sans-serif; font-size: 30px; font-weight: 700; white-space: nowrap; }
+    .neto.ok { border-style: solid; border-color: var(--verde); background: var(--verde); color: #e6f4ec; }
+    .neto.ok .neto-titulo, .neto.ok .neto-valor { color: #fff; }
+
     .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
     .dos input { min-width: 0; font-size: 18px; padding: 0 10px; }
     input, textarea { max-width: 100%; min-width: 0; }
@@ -348,13 +377,38 @@
           <div class="rapidos" id="rapidosPlaca"></div>
         </div>
 
-        <div class="campo" data-campo="kg">
-          <label for="kg">Peso recibido <span class="check">✓</span></label>
-          <div class="con-sufijo">
-            <input id="kg" name="kg" type="text" inputmode="decimal" placeholder="8500" enterkeyhint="next">
-            <span class="sufijo">kg</span>
+        <div class="campo">
+          <span class="etiqueta">Unidad de medida</span>
+          <div class="segmento" role="group" aria-label="Unidad de medida">
+            <button type="button" class="seg activo" data-unidad="kg" aria-pressed="true">Kg</button>
+            <button type="button" class="seg" data-unidad="m3" aria-pressed="false">M³</button>
           </div>
-          <div class="msg-error">Escribe el peso en kilos (mayor que cero).</div>
+        </div>
+
+        <div class="campo" data-campo="pesoInicial">
+          <label for="pesoInicial">Peso inicial <span class="check">✓</span></label>
+          <div class="con-sufijo">
+            <input id="pesoInicial" name="pesoInicial" type="text" inputmode="decimal" placeholder="Ej. 20000" enterkeyhint="next">
+            <span class="sufijo" data-sufijo>kg</span>
+          </div>
+          <div class="msg-error">Escribe el peso inicial (mayor que cero).</div>
+        </div>
+
+        <div class="campo" data-campo="pesoFinal">
+          <label for="pesoFinal">Peso final <span class="check">✓</span></label>
+          <div class="con-sufijo">
+            <input id="pesoFinal" name="pesoFinal" type="text" inputmode="decimal" placeholder="Ej. 11500" enterkeyhint="next">
+            <span class="sufijo" data-sufijo>kg</span>
+          </div>
+          <div class="msg-error">El peso final debe ser menor que el inicial.</div>
+        </div>
+
+        <div class="neto" id="neto" aria-live="polite">
+          <div>
+            <div class="neto-titulo">Peso neto</div>
+            <div class="neto-detalle" id="netoDetalle">Inicial − final</div>
+          </div>
+          <div class="neto-valor" id="netoValor">—</div>
         </div>
 
         <div class="campo" data-campo="numeroRemision">
@@ -494,7 +548,8 @@
     const formulario = $('formulario');
     const botonGuardar = $('guardar');
     const aviso = $('aviso');
-    const CAMPOS_TEXTO = ['placa', 'kg', 'numeroRemision', 'empresaGeneradora', 'empresaEnvio'];
+    const CAMPOS_TEXTO = ['placa', 'pesoInicial', 'pesoFinal', 'numeroRemision', 'empresaGeneradora', 'empresaEnvio'];
+    let unidad = 'kg'; // 'kg' o 'm3'
     const MEMORIA = 'amiko_cargues_v2';
 
     const fotos = { fotoCamion: '', fotoRemision: '' };
@@ -565,6 +620,7 @@
       const m = leerMemoria();
       if (m.placas && m.placas[0]) $('placa').value = m.placas[0];
       if (m.transportadoras && m.transportadoras[0]) $('empresaEnvio').value = m.transportadoras[0];
+      cambiarUnidad(m.unidad === 'm3' ? 'm3' : 'kg');
       pintarRapidos();
       cargarFechaHora();
       solicitudUbicacion = solicitarUbicacion();
@@ -597,17 +653,74 @@
     /* ===== Validación por campo ===== */
     const reglas = {
       placa: function (v) { return /^[A-Z0-9-]{5,10}$/.test(v); },
-      kg: function (v) { const n = aNumero(v); return Number.isFinite(n) && n > 0 && n <= 1000000; },
+      pesoInicial: function (v) { const n = aNumero(v); return Number.isFinite(n) && n > 0 && n <= limite(); },
+      pesoFinal: function (v) {
+        const f = aNumero(v), i = aNumero($('pesoInicial').value);
+        return Number.isFinite(f) && f >= 0 && (!Number.isFinite(i) || f < i);
+      },
       numeroRemision: function (v) { return v.length > 0; },
       empresaGeneradora: function (v) { return v.length > 0; },
       empresaEnvio: function (v) { return v.length > 0; }
     };
+    function limite() { return unidad === 'm3' ? 1000 : 1000000; }
     function aNumero(v) {
-      // Acepta "8500", "8.500", "8500,5" o "8500.5"
       let s = String(v).trim().replace(/\s/g, '');
-      if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
-      else s = s.replace(',', '.');
-      return s === '' ? NaN : Number(s);
+      if (s === '') return NaN;
+      if (unidad === 'kg' && /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
+        // En kg acepta "8.500" (miles) además de "8500", "8500,5" o "8500.5"
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else {
+        // En M³ el punto o la coma son decimales: "12.5" = "12,5"
+        s = s.replace(',', '.');
+      }
+      return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+    }
+    function formato(n, decimales) {
+      return n.toLocaleString('es-CO', { maximumFractionDigits: decimales });
+    }
+
+    /* ===== Unidad y peso neto ===== */
+    function cambiarUnidad(nueva) {
+      unidad = nueva;
+      document.querySelectorAll('.seg').forEach(function (b) {
+        const activo = b.dataset.unidad === nueva;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-sufijo]').forEach(function (s) { s.textContent = nueva === 'm3' ? 'm³' : 'kg'; });
+      $('pesoInicial').placeholder = nueva === 'm3' ? 'Ej. 20' : 'Ej. 20000';
+      $('pesoFinal').placeholder = nueva === 'm3' ? 'Ej. 8,5' : 'Ej. 11500';
+      ['pesoInicial', 'pesoFinal'].forEach(evaluarCampo);
+      calcularNeto();
+      actualizarProgreso();
+    }
+    document.querySelectorAll('.seg').forEach(function (b) {
+      b.addEventListener('click', function () {
+        cambiarUnidad(b.dataset.unidad);
+        const m = leerMemoria(); m.unidad = unidad; guardarMemoria(m);
+      });
+    });
+
+    // Devuelve { neto, kg } o null si los datos no son válidos
+    function pesoNeto() {
+      const i = aNumero($('pesoInicial').value), f = aNumero($('pesoFinal').value);
+      if (!Number.isFinite(i) || !Number.isFinite(f) || f >= i) return null;
+      const neto = Math.round((i - f) * 1000) / 1000;
+      return { neto: neto, kg: unidad === 'm3' ? Math.round(neto * 1000 * 100) / 100 : neto };
+    }
+    function calcularNeto() {
+      const r = pesoNeto();
+      const caja = $('neto');
+      caja.classList.toggle('ok', !!r);
+      if (!r) {
+        $('netoValor').textContent = '—';
+        $('netoDetalle').textContent = 'Inicial − final';
+        return;
+      }
+      $('netoValor').textContent = formato(r.kg, 2) + ' kg';
+      $('netoDetalle').textContent = unidad === 'm3'
+        ? formato(r.neto, 3) + ' m³ × 1.000'
+        : 'Inicial − final';
     }
     function campoDe(id) { return document.querySelector('[data-campo="' + id + '"]'); }
     function evaluarCampo(id) {
@@ -626,7 +739,15 @@
       input.addEventListener('input', function () {
         if (id === 'placa') input.value = input.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
         if (id === 'numeroRemision') input.value = input.value.toUpperCase();
-        if (id === 'kg') input.value = input.value.replace(/[^\d.,]/g, '');
+        if (id === 'pesoInicial' || id === 'pesoFinal') {
+          input.value = input.value.replace(/[^\d.,]/g, '');
+          evaluarCampo(id === 'pesoInicial' ? 'pesoFinal' : 'pesoInicial');
+          // con ambos valores escritos, si el final no es menor que el inicial se marca en rojo enseguida
+          if ($('pesoFinal').value.trim() && Number.isFinite(aNumero($('pesoInicial').value))) {
+            campoDe('pesoFinal').classList.toggle('invalido', !evaluarCampo('pesoFinal'));
+          }
+          calcularNeto();
+        }
         evaluarCampo(id);
         actualizarProgreso();
       });
@@ -668,7 +789,7 @@
     }
 
     function actualizarProgreso() {
-      const total = 8;
+      const total = CAMPOS_TEXTO.length + 3; // + 2 fotos + fecha/hora
       const faltan = pendientes().length;
       $('progresoRelleno').style.width = Math.round(((total - faltan) / total) * 100) + '%';
       $('progreso').classList.toggle('completo', faltan === 0);
@@ -820,7 +941,11 @@
       const datos = {
         fecha: $('fecha').value,
         hora: $('hora').value,
-        kg: String(aNumero($('kg').value)),
+        kg: String(pesoNeto().kg),                 // peso neto en kg (siempre)
+        unidad: unidad === 'm3' ? 'M3' : 'Kg',
+        pesoInicial: String(aNumero($('pesoInicial').value)),
+        pesoFinal: String(aNumero($('pesoFinal').value)),
+        pesoNeto: String(pesoNeto().neto),         // en la unidad elegida
         empresaGeneradora: $('empresaGeneradora').value.trim(),
         empresaEnvio: $('empresaEnvio').value.trim(),
         placa: $('placa').value.trim(),
@@ -837,6 +962,7 @@
           m.placas = agregarReciente(m.placas, datos.placa, 5);
           m.generadoras = agregarReciente(m.generadoras, datos.empresaGeneradora, 8);
           m.transportadoras = agregarReciente(m.transportadoras, datos.empresaEnvio, 8);
+          m.unidad = unidad;
           guardarMemoria(m);
           $('exitoCodigo').textContent = (r && r.codigo) || 'Registrado';
           $('pantallaExito').classList.add('visible');
@@ -853,7 +979,8 @@
 
     // Nuevo cargue: conserva placa y transportadora (normalmente se repiten)
     $('nuevoCargue').addEventListener('click', function () {
-      ['kg', 'numeroRemision', 'empresaGeneradora', 'observaciones'].forEach(function (id) { $(id).value = ''; });
+      ['pesoInicial', 'pesoFinal', 'numeroRemision', 'empresaGeneradora', 'observaciones'].forEach(function (id) { $(id).value = ''; });
+      calcularNeto();
       fotos.fotoCamion = '';
       fotos.fotoRemision = '';
       ['vistaFotoCamion', 'vistaFotoRemision'].forEach(function (id) { $(id).removeAttribute('src'); });
