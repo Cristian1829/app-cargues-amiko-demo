@@ -367,7 +367,15 @@
 
       <!-- 1. Vehículo -->
       <section class="bloque">
-        <h2 class="bloque-titulo titulo-font"><span class="num">1</span>Vehículo y carga</h2>
+        <h2 class="bloque-titulo titulo-font"><span class="num">1</span>Conductor y carga</h2>
+
+        <div class="campo" data-campo="conductor">
+          <label for="conductor">Nombre del conductor <span class="check">✓</span></label>
+          <input id="conductor" name="conductor" type="text" maxlength="100" placeholder="Nombre y apellido"
+                 autocapitalize="words" autocomplete="name" enterkeyhint="next">
+          <div class="msg-error">Escribe tu nombre (mínimo 3 letras).</div>
+          <div class="rapidos" id="rapidosConductor"></div>
+        </div>
 
         <div class="campo" data-campo="placa">
           <label for="placa">Placa <span class="check">✓</span></label>
@@ -548,7 +556,7 @@
     const formulario = $('formulario');
     const botonGuardar = $('guardar');
     const aviso = $('aviso');
-    const CAMPOS_TEXTO = ['placa', 'pesoInicial', 'pesoFinal', 'numeroRemision', 'empresaGeneradora', 'empresaEnvio'];
+    const CAMPOS_TEXTO = ['conductor', 'placa','pesoInicial', 'pesoFinal', 'numeroRemision', 'empresaGeneradora', 'empresaEnvio'];
     let unidad = 'kg'; // 'kg' o 'm3'
     const MEMORIA = 'amiko_cargues_v2';
 
@@ -582,6 +590,7 @@
 
     function pintarRapidos() {
       const m = leerMemoria();
+      botonesRapidos('rapidosConductor', 'conductor', (m.conductores || []).slice(0, 3));
       botonesRapidos('rapidosPlaca', 'placa', (m.placas || []).slice(0, 3));
       botonesRapidos('rapidosGeneradora', 'empresaGeneradora', (m.generadoras || []).slice(0, 3));
       botonesRapidos('rapidosTransportadora', 'empresaEnvio', (m.transportadoras || []).slice(0, 3));
@@ -618,6 +627,7 @@
     /* ===== Inicio ===== */
     document.addEventListener('DOMContentLoaded', function () {
       const m = leerMemoria();
+      if (m.conductores && m.conductores[0]) $('conductor').value = m.conductores[0];
       if (m.placas && m.placas[0]) $('placa').value = m.placas[0];
       if (m.transportadoras && m.transportadoras[0]) $('empresaEnvio').value = m.transportadoras[0];
       cambiarUnidad(m.unidad === 'm3' ? 'm3' : 'kg');
@@ -652,6 +662,7 @@
 
     /* ===== Validación por campo ===== */
     const reglas = {
+      conductor: function (v) { return v.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '').length >= 3; },
       placa: function (v) { return /^[A-Z0-9-]{5,10}$/.test(v); },
       pesoInicial: function (v) { const n = aNumero(v); return Number.isFinite(n) && n > 0 && n <= limite(); },
       pesoFinal: function (v) {
@@ -752,6 +763,7 @@
         actualizarProgreso();
       });
       input.addEventListener('blur', function () {
+        if (id === 'conductor') input.value = input.value.trim().replace(/\s+/g, ' ');
         if (input.value.trim() && !evaluarCampo(id)) campoDe(id).classList.add('invalido');
       });
       input.addEventListener('keydown', function (e) {
@@ -948,6 +960,7 @@
         pesoNeto: String(pesoNeto().neto),         // en la unidad elegida
         empresaGeneradora: $('empresaGeneradora').value.trim(),
         empresaEnvio: $('empresaEnvio').value.trim(),
+        conductor: $('conductor').value.trim().replace(/\s+/g, ' '),
         placa: $('placa').value.trim(),
         numeroRemision: $('numeroRemision').value.trim(),
         fotoCamion: fotos.fotoCamion,
@@ -959,6 +972,7 @@
       google.script.run
         .withSuccessHandler(function (r) {
           const m = leerMemoria();
+          m.conductores = agregarReciente(m.conductores, datos.conductor, 5);
           m.placas = agregarReciente(m.placas, datos.placa, 5);
           m.generadoras = agregarReciente(m.generadoras, datos.empresaGeneradora, 8);
           m.transportadoras = agregarReciente(m.transportadoras, datos.empresaEnvio, 8);
