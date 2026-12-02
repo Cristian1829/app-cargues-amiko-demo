@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --negro: #141414;
+      --negro-2: #0f0f0f;
+      --amarillo: #ffe014;
+      --amarillo-osc: #e6c900;
+      --verde: #2d8b57;
+      --fondo: #f2f2f0;
+      --blanco: #ffffff;
+      --texto: #141414;
+      --gris: #5c5c5c;
+      --borde: #cfcfcf;
+      --error: #c62828;
+      --error-claro: #fdecec;
+      --radio: 16px;
+      --alto-campo: 64px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-padding-top: 90px; scroll-padding-bottom: 140px; overflow-x: hidden; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 17px;
+      line-height: 1.4;
+      padding-bottom: calc(140px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+    .titulo-font { font-family: Oswald, Impact, "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .3px; }
+
+    /* ---------- Cabecera ---------- */
+    .cabecera {
+      position: relative;
+      overflow: hidden;
+      background: var(--negro-2);
+      color: #f2f2f2;
+      padding: calc(18px + env(safe-area-inset-top)) 18px 26px;
+    }
+    .cabecera::after {
+      content: "";
+      position: absolute;
+      right: -60px; top: -20px;
+      width: 190px; height: 70px;
+      background: var(--verde);
+      transform: rotate(32deg);
+    }
+    .cabecera::before {
+      content: "";
+      position: absolute;
+      right: -40px; bottom: -30px;
+      width: 150px; height: 46px;
+      background: var(--amarillo);
+      transform: rotate(-32deg);
+    }
+    .cabecera-inner { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; }
+    .logo { height: 30px; width: auto; display: block; }
+    .cabecera h1 { margin: 16px 0 4px; font-size: 30px; line-height: 1.05; font-weight: 700; }
+    .cabecera h1 span { color: var(--amarillo); }
+    .cabecera p { margin: 0; color: #bdbdbd; font-size: 15px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid #333;
+      background: #1c1c1c;
+      color: #e8e8e8;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .chip .punto { width: 9px; height: 9px; border-radius: 50%; background: #888; flex: none; }
+    .chip.ok .punto { background: #3fd07f; }
+    .chip.espera .punto { background: var(--amarillo); animation: pulso 1s ease-in-out infinite; }
+    .chip.mal .punto { background: #ff7a7a; }
+    .chip button {
+      border: 0; background: none; color: var(--amarillo); font: inherit; font-weight: 800;
+      padding: 4px 0 4px 4px; cursor: pointer; text-decoration: underline;
+    }
+    @keyframes pulso { 50% { opacity: .3; } }
+
+    /* ---------- Formulario ---------- */
+    main { max-width: 640px; margin: 0 auto; padding: 14px 12px 0; }
+
+    .bloque {
+      background: var(--blanco);
+      border-radius: var(--radio);
+      padding: 18px 16px 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.06);
+    }
+    .bloque-titulo { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 21px; font-weight: 600; }
+    .num {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px;
+      background: var(--negro);
+      color: var(--amarillo);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .campo { margin-bottom: 18px; }
+    .campo:last-child { margin-bottom: 0; }
+    .campo label, .etiqueta {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 8px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .opcional { font-weight: 500; color: var(--gris); font-size: 14px; }
+    .check {
+      width: 24px; height: 24px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--verde); color: #fff;
+      font-size: 14px; font-weight: 800;
+      opacity: 0; transform: scale(.5); transition: .18s ease;
+    }
+    .campo.listo .check { opacity: 1; transform: none; }
+
+    input[type="text"], input[type="date"], input[type="time"], textarea {
+      width: 100%;
+      height: var(--alto-campo);
+      padding: 0 16px;
+      border: 2px solid var(--borde);
+      border-radius: 14px;
+      background: #fafafa;
+      color: var(--texto);
+      font: inherit;
+      font-size: 22px;           /* >=16px evita el zoom automático en iPhone */
+      font-weight: 600;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input::placeholder, textarea::placeholder { color: #a3a3a3; font-weight: 500; }
+    input:focus, textarea:focus {
+      border-color: var(--negro);
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(255, 224, 20, .6);
+    }
+    textarea { height: auto; min-height: 120px; padding: 14px 16px; font-size: 18px; resize: vertical; }
+    #placa { text-transform: uppercase; letter-spacing: 2px; font-family: Oswald, Inter, sans-serif; font-size: 26px; }
+
+    .con-sufijo { position: relative; }
+    .con-sufijo input { padding-right: 64px; }
+    .sufijo {
+      position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+      font-weight: 800; color: var(--gris); font-size: 20px; pointer-events: none;
+    }
+
+    .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    .dos input { min-width: 0; font-size: 18px; padding: 0 10px; }
+    input, textarea { max-width: 100%; min-width: 0; }
+
+    .campo.invalido input, .campo.invalido textarea, .foto.invalido .foto-boton {
+      border-color: var(--error);
+      background: var(--error-claro);
+    }
+    .msg-error { display: none; color: var(--error); font-weight: 700; font-size: 15px; margin-top: 6px; }
+    .campo.invalido .msg-error, .foto.invalido .msg-error { display: block; }
+
+    .rapidos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .rapidos:empty { display: none; }
+    .rapido {
+      border: 2px solid var(--borde);
+      background: #fff;
+      color: var(--texto);
+      border-radius: 999px;
+      padding: 10px 14px;
+      min-height: 44px;
+      font: inherit; font-size: 15px; font-weight: 700;
+      cursor: pointer;
+      max-width: 100%;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .rapido:active { background: var(--amarillo); border-color: var(--amarillo); }
+
+    /* ---------- Fotos ---------- */
+    .fotos { display: grid; gap: 14px; }
+    .foto input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .foto-boton {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      width: 100%;
+      min-height: 150px;
+      padding: 18px;
+      border: 3px dashed #9a9a9a;
+      border-radius: var(--radio);
+      background: #fafafa;
+      color: var(--texto);
+      cursor: pointer;
+      text-align: center;
+      transition: background .15s, border-color .15s;
+    }
+    .foto-boton:active { background: #fff8c2; border-color: var(--negro); }
+    .foto-boton svg { width: 48px; height: 48px; }
+    .foto-boton strong { font-family: Oswald, Inter, sans-serif; text-transform: uppercase; font-size: 22px; font-weight: 600; }
+    .foto-boton small { color: var(--gris); font-size: 14px; }
+
+    .foto-lista { display: none; position: relative; border-radius: var(--radio); overflow: hidden; background: #111; }
+    .foto-lista img { display: block; width: 100%; height: 200px; object-fit: contain; }
+    .foto-lista .marca-ok {
+      position: absolute; top: 10px; left: 10px;
+      background: var(--verde); color: #fff;
+      padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 14px;
+    }
+    .foto-lista .repetir {
+      position: absolute; right: 10px; bottom: 10px;
+      min-height: 48px; padding: 0 18px;
+      border: 0; border-radius: 12px;
+      background: var(--amarillo); color: var(--negro);
+      font: inherit; font-weight: 800; font-size: 16px; cursor: pointer;
+    }
+    .foto.tiene .foto-boton { display: none; }
+    .foto.tiene .foto-lista { display: block; }
+    .foto.cargando .foto-boton { opacity: .6; pointer-events: none; }
+
+    .galeria {
+      display: block; margin: 6px auto 0; padding: 10px;
+      border: 0; background: none; color: var(--gris);
+      font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer;
+    }
+    .foto.tiene .galeria { display: none; }
+
+    /* ---------- Barra inferior ---------- */
+    .barra {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: var(--negro);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      box-shadow: 0 -6px 20px rgba(0,0,0,.18);
+    }
+    /* Mientras el conductor escribe, la barra se oculta para no tapar el campo sobre el teclado */
+    body.escribiendo .barra { display: none; }
+    .barra-inner { max-width: 640px; margin: 0 auto; }
+    .progreso { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: #e6e6e6; font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .progreso-pista { flex: 1; height: 8px; border-radius: 99px; background: #333; overflow: hidden; }
+    .progreso-relleno { height: 100%; width: 0; background: var(--amarillo); transition: width .25s ease; }
+    .progreso.completo .progreso-relleno { background: #3fd07f; }
+    .btn-principal {
+      width: 100%;
+      min-height: 58px;
+      border: 0; border-radius: 14px;
+      background: var(--amarillo); color: var(--negro);
+      font-family: Oswald, Inter, sans-serif; text-transform: uppercase;
+      font-size: 24px; font-weight: 700; letter-spacing: .5px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .btn-principal:active { background: var(--amarillo-osc); transform: scale(.99); }
+    .btn-principal:disabled { opacity: .7; cursor: wait; }
+    .spinner { width: 22px; height: 22px; border: 3px solid rgba(0,0,0,.25); border-top-color: #000; border-radius: 50%; animation: giro .7s linear infinite; }
+    @keyframes giro { to { transform: rotate(360deg); } }
+
+    /* ---------- Avisos ---------- */
+    .aviso { display: none; margin: 0 0 14px; padding: 14px 16px; border-radius: 14px; font-weight: 700; font-size: 16px; }
+    .aviso.error { display: block; background: var(--error-claro); color: var(--error); border: 2px solid #f3b9b9; }
+
+    /* ---------- Pantalla de éxito ---------- */
+    .exito {
+      position: fixed; inset: 0; z-index: 50;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 28px 20px calc(28px + env(safe-area-inset-bottom));
+      background: var(--negro-2); color: #f2f2f2; text-align: center;
+    }
+    .exito.visible { display: flex; }
+    .exito-icono {
+      width: 110px; height: 110px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--verde); color: #fff; font-size: 60px; font-weight: 800;
+      animation: aparecer .35s ease-out;
+    }
+    @keyframes aparecer { from { transform: scale(.4); opacity: 0; } }
+    .exito h2 { margin: 22px 0 6px; font-size: 32px; font-weight: 700; }
+    .exito .codigo {
+      margin: 10px 0 6px;
+      padding: 10px 18px;
+      border: 2px solid var(--amarillo);
+      border-radius: 12px;
+      color: var(--amarillo);
+      font-family: Oswald, Inter, sans-serif; font-size: 30px; font-weight: 700; letter-spacing: 1px;
+    }
+    .exito p { color: #bdbdbd; margin: 6px 0 28px; max-width: 380px; }
+    .exito .btn-principal { max-width: 420px; }
+
+    @media (max-width: 379px) {
+      .dos { grid-template-columns: 1fr; }
+      .dos input { font-size: 20px; padding: 0 14px; }
+      .cabecera h1 { font-size: 27px; }
+      .bloque { padding: 16px 14px 18px; }
+    }
+    @media (min-width: 560px) {
+      .fotos { grid-template-columns: 1fr 1fr; }
+      .cabecera h1 { font-size: 36px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="cabecera">
+    <div class="cabecera-inner">
+      <svg class="logo" viewBox="175 228 230 65" role="img" aria-label="AMIKO">
+        <g fill="#ffffff">
+          <path d="M 243.679688 288.21875 L 243.679688 233.609375 L 254.574219 233.609375 L 271.128906 257.234375 L 287.679688 233.609375 L 298.433594 233.609375 L 298.433594 288.21875 L 288.246094 288.21875 L 288.246094 250.300781 L 271.054688 273.789062 L 253.867188 250.585938 L 253.867188 288.21875 Z"/>
+          <path d="M 318.804688 288.21875 L 308.621094 288.21875 L 308.621094 246.199219 L 318.804688 246.199219 Z"/>
+          <path d="M 318.804688 240.964844 L 308.621094 240.964844 L 308.621094 233.609375 L 318.804688 233.609375 Z"/>
+          <path d="M 337.339844 233.609375 L 324.039062 252.140625 L 324.039062 262.609375 L 342.007812 288.21875 L 354.035156 288.21875 L 332.671875 257.519531 L 349.367188 233.609375 Z"/>
+          <path d="M 378.628906 278.316406 C 368.859375 278.316406 360.941406 270.398438 360.941406 260.628906 C 360.941406 250.859375 368.859375 242.9375 378.628906 242.9375 C 388.398438 242.9375 396.316406 250.859375 396.316406 260.628906 C 396.316406 270.398438 388.398438 278.316406 378.628906 278.316406 M 378.628906 233.609375 C 363.546875 233.609375 351.324219 245.832031 351.324219 260.914062 C 351.324219 275.996094 363.546875 288.21875 378.628906 288.21875 C 393.710938 288.21875 405.933594 275.996094 405.933594 260.914062 C 405.933594 245.832031 393.710938 233.609375 378.628906 233.609375"/>
+          <path d="M 236.179688 288.21875 L 214.109375 233.609375 L 203.78125 233.609375 L 181.144531 288.21875 L 189.734375 288.21875 L 192.851562 282.929688 C 193.441406 281.929688 194.503906 280.335938 196.097656 278.617188 L 208.664062 248.886719 L 218.101562 271.03125 C 221.898438 271.648438 224.730469 272.964844 225.925781 273.59375 L 226.863281 274.085938 L 226.496094 275.078125 C 225.566406 277.589844 224.296875 279.894531 222.738281 281.914062 L 225.429688 288.21875 Z"/>
+          <path d="M 193.894531 283.542969 C 194.875 281.875 198.726562 275.804688 206.636719 273.117188 C 216.042969 269.917969 223.992188 273.941406 225.363281 274.664062 C 224.394531 277.285156 222.34375 281.574219 218.046875 284.984375 C 207.292969 293.523438 192.9375 288.261719 191.960938 287.886719 C 193.859375 285.851562 197.070312 282.90625 201.78125 280.59375 C 205.804688 278.621094 209.480469 277.816406 212.042969 277.460938 C 210.441406 277.375 208.578125 277.421875 206.539062 277.75 C 200.527344 278.726562 196.21875 281.648438 193.894531 283.542969"/>
+        </g>
+      </svg>
+      <h1 class="titulo-font">Registro de <span>cargue</span></h1>
+      <p>Recepción de agua en planta</p>
+      <div class="chips">
+        <span id="chipUbicacion" class="chip espera"><span class="punto"></span><span id="textoUbicacion">Buscando GPS…</span><button id="reintentarUbicacion" type="button" hidden>Reintentar</button></span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <form id="formulario" novalidate autocomplete="off">
+      <div id="aviso" class="aviso" role="alert"></div>
+
+      <!-- 1. Vehículo -->
+      <section class="bloque">
+        <h2 class="bloque-titulo titulo-font"><span class="num">1</span>Vehículo y carga</h2>
+
+        <div class="campo" data-campo="placa">
+          <label for="placa">Placa <span class="check">✓</span></label>
+          <input id="placa" name="placa" type="text" maxlength="10" placeholder="ABC123"
+                 autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next">
+          <div class="msg-error">Escribe la placa (mínimo 5 letras/números).</div>
+          <div class="rapidos" id="rapidosPlaca"></div>
+        </div>
+
+        <div class="campo" data-campo="kg">
+          <label for="kg">Peso recibido <span class="check">✓</span></label>
+          <div class="con-sufijo">
+            <input id="kg" name="kg" type="text" inputmode="decimal" placeholder="8500" enterkeyhint="next">
+            <span class="sufijo">kg</span>
+          </div>
+          <div class="msg-error">Escribe el peso en kilos (mayor que cero).</div>
+        </div>
+
+        <div class="campo" data-campo="numeroRemision">
+          <label for="numeroRemision">N.° de remisión <span class="check">✓</span></label>
+          <input id="numeroRemision" name="numeroRemision" type="text" maxlength="60" placeholder="REM-00125"
+                 autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next">
+          <div class="msg-error">Escribe el número de la remisión.</div>
+        </div>
+      </section>
+
+      <!-- 2. Empresas -->
+      <section class="bloque">
+        <h2 class="bloque-titulo titulo-font"><span class="num">2</span>Empresas</h2>
+
+        <div class="campo" data-campo="empresaGeneradora">
+          <label for="empresaGeneradora">Empresa generadora <span class="check">✓</span></label>
+          <input id="empresaGeneradora" name="empresaGeneradora" type="text" maxlength="150" placeholder="Escribe o elige"
+                 list="listaGeneradoras" autocapitalize="words" enterkeyhint="next">
+          <datalist id="listaGeneradoras"></datalist>
+          <div class="msg-error">Escribe o elige la empresa generadora.</div>
+          <div class="rapidos" id="rapidosGeneradora"></div>
+        </div>
+
+        <div class="campo" data-campo="empresaEnvio">
+          <label for="empresaEnvio">Transportadora <span class="check">✓</span></label>
+          <input id="empresaEnvio" name="empresaEnvio" type="text" maxlength="150" placeholder="Escribe o elige"
+                 list="listaTransportadoras" autocapitalize="words" enterkeyhint="done">
+          <datalist id="listaTransportadoras"></datalist>
+          <div class="msg-error">Escribe o elige la transportadora.</div>
+          <div class="rapidos" id="rapidosTransportadora"></div>
+        </div>
+      </section>
+
+      <!-- 3. Fotos -->
+      <section class="bloque">
+        <h2 class="bloque-titulo titulo-font"><span class="num">3</span>Fotos</h2>
+        <div class="fotos">
+          <div class="foto" id="zonaFotoCamion">
+            <input id="fotoCamion" type="file" accept="image/*" capture="environment">
+            <input id="fotoCamionGaleria" type="file" accept="image/*">
+            <label class="foto-boton" for="fotoCamion">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <strong>Foto del camión</strong>
+              <small>Que se vea la placa</small>
+            </label>
+            <div class="foto-lista">
+              <img id="vistaFotoCamion" alt="Foto del camión">
+              <span class="marca-ok">✓ Camión</span>
+              <button type="button" class="repetir" data-repetir="fotoCamion">↻ Repetir</button>
+            </div>
+            <button type="button" class="galeria" data-galeria="fotoCamionGaleria">o elegir de la galería</button>
+            <div class="msg-error">Falta la foto del camión.</div>
+          </div>
+
+          <div class="foto" id="zonaFotoRemision">
+            <input id="fotoRemision" type="file" accept="image/*" capture="environment">
+            <input id="fotoRemisionGaleria" type="file" accept="image/*">
+            <label class="foto-boton" for="fotoRemision">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+              <strong>Foto de la remisión</strong>
+              <small>Documento completo y legible</small>
+            </label>
+            <div class="foto-lista">
+              <img id="vistaFotoRemision" alt="Foto de la remisión">
+              <span class="marca-ok">✓ Remisión</span>
+              <button type="button" class="repetir" data-repetir="fotoRemision">↻ Repetir</button>
+            </div>
+            <button type="button" class="galeria" data-galeria="fotoRemisionGaleria">o elegir de la galería</button>
+            <div class="msg-error">Falta la foto de la remisión.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Fecha y comentarios -->
+      <section class="bloque">
+        <h2 class="bloque-titulo titulo-font"><span class="num">4</span>Fecha y novedades</h2>
+
+        <div class="campo" data-campo="fechaHora">
+          <span class="etiqueta">Fecha y hora <span class="opcional">se llenan solas</span></span>
+          <div class="dos">
+            <input id="fecha" name="fecha" type="date" aria-label="Fecha de recepción">
+            <input id="hora" name="hora" type="time" aria-label="Hora de recepción">
+          </div>
+          <div class="msg-error">Revisa la fecha y la hora.</div>
+        </div>
+
+        <div class="campo">
+          <label for="observaciones">Observaciones <span class="opcional">opcional</span></label>
+          <textarea id="observaciones" name="observaciones" maxlength="2000" placeholder="Novedades del cargue (si hay)"></textarea>
+        </div>
+      </section>
+    </form>
+  </main>
+
+  <div class="barra">
+    <div class="barra-inner">
+      <div class="progreso" id="progreso">
+        <div class="progreso-pista"><div class="progreso-relleno" id="progresoRelleno"></div></div>
+        <span id="progresoTexto">Faltan 8 datos</span>
+      </div>
+      <button id="guardar" class="btn-principal" type="submit" form="formulario">Registrar cargue</button>
+    </div>
+  </div>
+
+  <div class="exito" id="pantallaExito" role="dialog" aria-modal="true" aria-labelledby="exitoTitulo">
+    <div class="exito-icono">✓</div>
+    <h2 id="exitoTitulo" class="titulo-font">¡Cargue registrado!</h2>
+    <div class="codigo" id="exitoCodigo">CARGUE-000000</div>
+    <p>Los datos y las fotos quedaron guardados. Puedes cerrar o registrar otro cargue.</p>
+    <button id="nuevoCargue" class="btn-principal" type="button">Registrar otro cargue</button>
+  </div>
+
+  <script>
+    /* ===== Vista previa local: simula el servidor solo si NO está dentro de Apps Script ===== */
+    if (typeof google === 'undefined' || !google.script) {
+      window.google = { script: { run: (function crear(ok, fail) {
+        return {
+          withSuccessHandler: function (f) { return crear(f, fail); },
+          withFailureHandler: function (f) { return crear(ok, f); },
+          obtenerDatosIniciales: function () {
+            const d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+            setTimeout(function () { ok && ok({
+              fecha: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()),
+              hora: p(d.getHours()) + ':' + p(d.getMinutes()),
+              sugerencias: { generadoras: ['Empresa Demo 1', 'Empresa Demo 2'], transportadoras: ['Transportes Demo'] }
+            }); }, 200);
+          },
+          guardarCargue: function () {
+            setTimeout(function () { ok && ok({ ok: true, codigo: 'CARGUE-000123', mensaje: 'Demo' }); }, 1200);
+          }
+        };
+      })() } };
+    }
+
+    /* ===== Referencias ===== */
+    const $ = function (id) { return document.getElementById(id); };
+    const formulario = $('formulario');
+    const botonGuardar = $('guardar');
+    const aviso = $('aviso');
+    const CAMPOS_TEXTO = ['placa', 'kg', 'numeroRemision', 'empresaGeneradora', 'empresaEnvio'];
+    const MEMORIA = 'amiko_cargues_v2';
+
+    const fotos = { fotoCamion: '', fotoRemision: '' };
+    let ubicacionActual = { estado: 'Omitido' };
+    let solicitudUbicacion = null;
+    let enviando = false;
+    let sugerenciasServidor = { generadoras: [], transportadoras: [] };
+
+    /* ===== Memoria del celular (últimos valores usados por este conductor) ===== */
+    function leerMemoria() {
+      try { return JSON.parse(localStorage.getItem(MEMORIA)) || {}; } catch (e) { return {}; }
+    }
+    function guardarMemoria(m) {
+      try { localStorage.setItem(MEMORIA, JSON.stringify(m)); } catch (e) {}
+    }
+    function agregarReciente(lista, valor, max) {
+      const v = String(valor || '').trim();
+      if (!v) return lista || [];
+      const resto = (lista || []).filter(function (x) { return x.toLowerCase() !== v.toLowerCase(); });
+      return [v].concat(resto).slice(0, max);
+    }
+    function unir(a, b) {
+      const vistos = {}, salida = [];
+      (a || []).concat(b || []).forEach(function (v) {
+        const k = String(v).toLowerCase();
+        if (v && !vistos[k]) { vistos[k] = 1; salida.push(v); }
+      });
+      return salida;
+    }
+
+    function pintarRapidos() {
+      const m = leerMemoria();
+      botonesRapidos('rapidosPlaca', 'placa', (m.placas || []).slice(0, 3));
+      botonesRapidos('rapidosGeneradora', 'empresaGeneradora', (m.generadoras || []).slice(0, 3));
+      botonesRapidos('rapidosTransportadora', 'empresaEnvio', (m.transportadoras || []).slice(0, 3));
+      llenarLista('listaGeneradoras', unir(m.generadoras, sugerenciasServidor.generadoras));
+      llenarLista('listaTransportadoras', unir(m.transportadoras, sugerenciasServidor.transportadoras));
+    }
+    function llenarLista(id, valores) {
+      const lista = $(id);
+      lista.innerHTML = '';
+      valores.forEach(function (v) {
+        const o = document.createElement('option');
+        o.value = v;
+        lista.appendChild(o);
+      });
+    }
+    function botonesRapidos(contenedorId, campoId, valores) {
+      const cont = $(contenedorId);
+      cont.innerHTML = '';
+      valores.forEach(function (v) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'rapido';
+        b.textContent = v;
+        b.addEventListener('click', function () {
+          $(campoId).value = v;
+          evaluarCampo(campoId);
+          actualizarProgreso();
+          siguienteVacio(campoId);
+        });
+        cont.appendChild(b);
+      });
+    }
+
+    /* ===== Inicio ===== */
+    document.addEventListener('DOMContentLoaded', function () {
+      const m = leerMemoria();
+      if (m.placas && m.placas[0]) $('placa').value = m.placas[0];
+      if (m.transportadoras && m.transportadoras[0]) $('empresaEnvio').value = m.transportadoras[0];
+      pintarRapidos();
+      cargarFechaHora();
+      solicitudUbicacion = solicitarUbicacion();
+      CAMPOS_TEXTO.forEach(evaluarCampo);
+      actualizarProgreso();
+    });
+
+    function fechaHoraLocal() {
+      const d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+      $('fecha').value = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+      $('hora').value = p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function cargarFechaHora() {
+      fechaHoraLocal(); // valor inmediato; el servidor lo corrige a hora de Bogotá
+      google.script.run
+        .withSuccessHandler(function (datos) {
+          $('fecha').value = datos.fecha;
+          $('hora').value = datos.hora;
+          if (datos.sugerencias) { sugerenciasServidor = datos.sugerencias; pintarRapidos(); }
+          actualizarProgreso();
+        })
+        .withFailureHandler(function (error) {
+          mostrarError(error);
+          actualizarProgreso();
+        })
+        .obtenerDatosIniciales();
+    }
+
+    /* ===== Validación por campo ===== */
+    const reglas = {
+      placa: function (v) { return /^[A-Z0-9-]{5,10}$/.test(v); },
+      kg: function (v) { const n = aNumero(v); return Number.isFinite(n) && n > 0 && n <= 1000000; },
+      numeroRemision: function (v) { return v.length > 0; },
+      empresaGeneradora: function (v) { return v.length > 0; },
+      empresaEnvio: function (v) { return v.length > 0; }
+    };
+    function aNumero(v) {
+      // Acepta "8500", "8.500", "8500,5" o "8500.5"
+      let s = String(v).trim().replace(/\s/g, '');
+      if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+      else s = s.replace(',', '.');
+      return s === '' ? NaN : Number(s);
+    }
+    function campoDe(id) { return document.querySelector('[data-campo="' + id + '"]'); }
+    function evaluarCampo(id) {
+      const ok = reglas[id]($(id).value.trim());
+      const c = campoDe(id);
+      c.classList.toggle('listo', ok);
+      if (ok) c.classList.remove('invalido');
+      return ok;
+    }
+    function fechaHoraOk() {
+      return /^\d{4}-\d{2}-\d{2}$/.test($('fecha').value) && /^([01]\d|2[0-3]):[0-5]\d$/.test($('hora').value);
+    }
+
+    CAMPOS_TEXTO.forEach(function (id) {
+      const input = $(id);
+      input.addEventListener('input', function () {
+        if (id === 'placa') input.value = input.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+        if (id === 'numeroRemision') input.value = input.value.toUpperCase();
+        if (id === 'kg') input.value = input.value.replace(/[^\d.,]/g, '');
+        evaluarCampo(id);
+        actualizarProgreso();
+      });
+      input.addEventListener('blur', function () {
+        if (input.value.trim() && !evaluarCampo(id)) campoDe(id).classList.add('invalido');
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); siguienteVacio(id); }
+      });
+    });
+    ['fecha', 'hora'].forEach(function (id) {
+      $(id).addEventListener('change', function () {
+        campoDe('fechaHora').classList.toggle('invalido', !fechaHoraOk());
+        actualizarProgreso();
+      });
+    });
+
+    // Salta al siguiente dato que falte (o a las fotos)
+    function siguienteVacio(desde) {
+      const i = CAMPOS_TEXTO.indexOf(desde);
+      for (let k = i + 1; k < CAMPOS_TEXTO.length; k++) {
+        const id = CAMPOS_TEXTO[k];
+        if (!reglas[id]($(id).value.trim())) { $(id).focus(); return; }
+      }
+      $(desde).blur();
+      if (!fotos.fotoCamion) $('zonaFotoCamion').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else if (!fotos.fotoRemision) $('zonaFotoRemision').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function pendientes() {
+      const lista = [];
+      CAMPOS_TEXTO.forEach(function (id) {
+        if (!reglas[id]($(id).value.trim())) lista.push({ tipo: 'campo', id: id });
+      });
+      if (!fotos.fotoCamion) lista.push({ tipo: 'foto', id: 'zonaFotoCamion' });
+      if (!fotos.fotoRemision) lista.push({ tipo: 'foto', id: 'zonaFotoRemision' });
+      if (!fechaHoraOk()) lista.push({ tipo: 'fecha', id: 'fechaHora' });
+      return lista;
+    }
+
+    function actualizarProgreso() {
+      const total = 8;
+      const faltan = pendientes().length;
+      $('progresoRelleno').style.width = Math.round(((total - faltan) / total) * 100) + '%';
+      $('progreso').classList.toggle('completo', faltan === 0);
+      $('progresoTexto').textContent = faltan === 0 ? '¡Todo listo!' : (faltan === 1 ? 'Falta 1 dato' : 'Faltan ' + faltan + ' datos');
+    }
+
+    /* ===== Teclado abierto: ocultar barra inferior en celulares ===== */
+    function esTactil() {
+      return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+        (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+    }
+    let temporizadorTeclado = null;
+    document.addEventListener('focusin', function (e) {
+      if (!esTactil() || !e.target.matches('input[type="text"], textarea')) return;
+      clearTimeout(temporizadorTeclado);
+      document.body.classList.add('escribiendo');
+    });
+    document.addEventListener('focusout', function () {
+      // Pequeña espera: al pasar de un campo a otro no debe parpadear la barra
+      temporizadorTeclado = setTimeout(function () {
+        if (!document.activeElement || !document.activeElement.matches('input[type="text"], textarea')) {
+          document.body.classList.remove('escribiendo');
+        }
+      }, 150);
+    });
+
+    /* ===== Fotos ===== */
+    ['fotoCamion', 'fotoRemision'].forEach(function (id) {
+      const zona = $(id === 'fotoCamion' ? 'zonaFotoCamion' : 'zonaFotoRemision');
+      const vista = $(id === 'fotoCamion' ? 'vistaFotoCamion' : 'vistaFotoRemision');
+      [$(id), $(id + 'Galeria')].forEach(function (input) {
+        input.addEventListener('change', async function () {
+          const archivo = input.files[0];
+          input.value = '';
+          if (!archivo) return;
+          if (archivo.type && !archivo.type.startsWith('image/')) return mostrarError('Ese archivo no es una foto.');
+          zona.classList.add('cargando');
+          try {
+            const imagen = await optimizarImagen(archivo);
+            fotos[id] = imagen;
+            vista.src = imagen;
+            zona.classList.add('tiene');
+            zona.classList.remove('invalido');
+            limpiarAviso();
+          } catch (e) {
+            mostrarError('No se pudo leer la foto. Tómala de nuevo.');
+          } finally {
+            zona.classList.remove('cargando');
+            actualizarProgreso();
+          }
+        });
+      });
+    });
+    document.querySelectorAll('[data-repetir]').forEach(function (b) {
+      b.addEventListener('click', function () { $(b.dataset.repetir).click(); });
+    });
+    document.querySelectorAll('[data-galeria]').forEach(function (b) {
+      b.addEventListener('click', function () { $(b.dataset.galeria).click(); });
+    });
+
+    function optimizarImagen(archivo) {
+      return new Promise(function (resolve, reject) {
+        const url = URL.createObjectURL(archivo);
+        const imagen = new Image();
+        imagen.onerror = function () { URL.revokeObjectURL(url); reject(new Error('imagen')); };
+        imagen.onload = function () {
+          const limite = 1600;
+          const escala = Math.min(1, limite / Math.max(imagen.width, imagen.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(imagen.width * escala));
+          canvas.height = Math.max(1, Math.round(imagen.height * escala));
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(imagen, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/jpeg', .82));
+        };
+        imagen.src = url;
+      });
+    }
+
+    /* ===== Ubicación ===== */
+    $('reintentarUbicacion').addEventListener('click', function () {
+      solicitudUbicacion = solicitarUbicacion();
+    });
+
+    function estadoGps(clase, texto, reintentar) {
+      $('chipUbicacion').className = 'chip ' + clase;
+      $('textoUbicacion').textContent = texto;
+      $('reintentarUbicacion').hidden = !reintentar;
+    }
+
+    function solicitarUbicacion() {
+      ubicacionActual = { estado: 'Omitido' };
+      estadoGps('espera', 'Buscando GPS…', false);
+      if (!navigator.geolocation) {
+        estadoGps('mal', 'Sin GPS (no es obligatorio)', false);
+        return Promise.resolve(ubicacionActual);
+      }
+      return new Promise(function (resolve) {
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            ubicacionActual = {
+              estado: 'Registrada',
+              latitud: pos.coords.latitude,
+              longitud: pos.coords.longitude,
+              precision: pos.coords.accuracy
+            };
+            estadoGps('ok', 'Ubicación lista (±' + Math.round(pos.coords.accuracy) + ' m)', false);
+            resolve(ubicacionActual);
+          },
+          function () {
+            estadoGps('mal', 'Sin ubicación', true);
+            resolve(ubicacionActual);
+          },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+        );
+      });
+    }
+
+    /* ===== Envío ===== */
+    formulario.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (enviando) return;
+      limpiarAviso();
+
+      const faltan = pendientes();
+      if (faltan.length) {
+        faltan.forEach(function (f) {
+          if (f.tipo === 'campo') campoDe(f.id).classList.add('invalido');
+          else if (f.tipo === 'foto') $(f.id).classList.add('invalido');
+          else campoDe('fechaHora').classList.add('invalido');
+        });
+        const primero = faltan[0];
+        if (primero.tipo === 'campo') {
+          $(primero.id).focus({ preventScroll: true });
+          campoDe(primero.id).scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          (primero.tipo === 'foto' ? $(primero.id) : campoDe('fechaHora')).scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        if (navigator.vibrate) navigator.vibrate(120);
+        return;
+      }
+
+      bloquear(true);
+      if (solicitudUbicacion) await solicitudUbicacion;
+
+      const datos = {
+        fecha: $('fecha').value,
+        hora: $('hora').value,
+        kg: String(aNumero($('kg').value)),
+        empresaGeneradora: $('empresaGeneradora').value.trim(),
+        empresaEnvio: $('empresaEnvio').value.trim(),
+        placa: $('placa').value.trim(),
+        numeroRemision: $('numeroRemision').value.trim(),
+        fotoCamion: fotos.fotoCamion,
+        fotoRemision: fotos.fotoRemision,
+        observaciones: $('observaciones').value.trim(),
+        ubicacion: ubicacionActual
+      };
+
+      google.script.run
+        .withSuccessHandler(function (r) {
+          const m = leerMemoria();
+          m.placas = agregarReciente(m.placas, datos.placa, 5);
+          m.generadoras = agregarReciente(m.generadoras, datos.empresaGeneradora, 8);
+          m.transportadoras = agregarReciente(m.transportadoras, datos.empresaEnvio, 8);
+          guardarMemoria(m);
+          $('exitoCodigo').textContent = (r && r.codigo) || 'Registrado';
+          $('pantallaExito').classList.add('visible');
+          if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+          bloquear(false);
+        })
+        .withFailureHandler(function (error) {
+          bloquear(false);
+          mostrarError(error);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        })
+        .guardarCargue(datos);
+    });
+
+    // Nuevo cargue: conserva placa y transportadora (normalmente se repiten)
+    $('nuevoCargue').addEventListener('click', function () {
+      ['kg', 'numeroRemision', 'empresaGeneradora', 'observaciones'].forEach(function (id) { $(id).value = ''; });
+      fotos.fotoCamion = '';
+      fotos.fotoRemision = '';
+      ['vistaFotoCamion', 'vistaFotoRemision'].forEach(function (id) { $(id).removeAttribute('src'); });
+      document.querySelectorAll('.foto').forEach(function (z) { z.classList.remove('tiene', 'invalido'); });
+      document.querySelectorAll('.campo').forEach(function (c) { c.classList.remove('invalido'); });
+      pintarRapidos();
+      CAMPOS_TEXTO.forEach(evaluarCampo);
+      cargarFechaHora();
+      solicitudUbicacion = solicitarUbicacion();
+      $('pantallaExito').classList.remove('visible');
+      window.scrollTo({ top: 0 });
+      actualizarProgreso();
+    });
+
+    function bloquear(si) {
+      enviando = si;
+      botonGuardar.disabled = si;
+      botonGuardar.innerHTML = si ? '<span class="spinner"></span>Guardando…' : 'Registrar cargue';
+    }
+    function mostrarError(error) {
+      const texto = error && error.message ? error.message : String(error || 'Ocurrió un error.');
+      aviso.className = 'aviso error';
+      aviso.textContent = '⚠ ' + texto;
+    }
+    function limpiarAviso() {
+      aviso.className = 'aviso';
+      aviso.textContent = '';
+    }
+  </script>
+</body>
+</html>
